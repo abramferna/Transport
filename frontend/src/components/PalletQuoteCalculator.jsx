@@ -12,10 +12,12 @@ import {
   TruckIcon,
 } from "@phosphor-icons/react";
 import { api } from "@/lib/api";
+import FtlQuoteSection from "@/components/FtlQuoteSection";
 import PalletShipmentLine, {
   decimalInput,
   fieldClass,
   formatEuro,
+  formatLineAmount,
   formatNumber,
   Label,
   requestError,
@@ -27,7 +29,7 @@ export default function PalletQuoteCalculator() {
   const [towns, setTowns] = useState([]);
   const [ratesLoading, setRatesLoading] = useState(true);
   const [ratesError, setRatesError] = useState("");
-  const [lines, setLines] = useState([{ id: 1, origin: "", origin_manual: false, town: "", pallets: "1", weight_kg: "500" }]);
+  const [lines, setLines] = useState([{ id: 1, origin: "", origin_manual: false, town: "", town_manual: false, pallets: "1", weight_kg: "500" }]);
   const [quote, setQuote] = useState(null);
   const [calculating, setCalculating] = useState(false);
   const [calculationError, setCalculationError] = useState("");
@@ -58,7 +60,7 @@ export default function PalletQuoteCalculator() {
   const townByName = useMemo(() => new Map(towns.map((town) => [town.name, town])), [towns]);
   const readyLines = useMemo(() => lines.every((line) => (
     (line.origin_manual ? Boolean(line.origin.trim()) : townByName.has(line.origin)) &&
-    townByName.has(line.town) &&
+    (line.town_manual ? Boolean(line.town.trim()) : townByName.has(line.town)) &&
     (decimalInput(line.pallets) ?? 0) >= 0.1 &&
     (decimalInput(line.weight_kg) ?? 0) >= 1
   )), [lines, townByName]);
@@ -76,10 +78,11 @@ export default function PalletQuoteCalculator() {
       setCalculating(true);
       setCalculationError("");
       api.post("/pallet-calculate", {
-        lines: lines.map(({ origin, origin_manual, town, pallets, weight_kg }) => ({
+        lines: lines.map(({ origin, origin_manual, town, town_manual, pallets, weight_kg }) => ({
           origin: origin.slice(0, 160),
           origin_manual,
-          town,
+          town: town.slice(0, 160),
+          town_manual,
           pallets,
           weight_kg,
         })),
@@ -121,7 +124,7 @@ export default function PalletQuoteCalculator() {
     setQuote(null);
     setLines((current) => [
       ...current,
-      { id: nextId.current++, origin: "", origin_manual: false, town: "", pallets: "1", weight_kg: "500" },
+      { id: nextId.current++, origin: "", origin_manual: false, town: "", town_manual: false, pallets: "1", weight_kg: "500" },
     ]);
   };
 
@@ -135,11 +138,11 @@ export default function PalletQuoteCalculator() {
     if (!quote) return "";
     const rows = quote.lines.map((line, index) => (
       `${index + 1}. ${line.origin || "Origen sin especificar"} → ${line.destination} · ` +
-      `Zona ${line.zone} · ${formatEuro(line.unit_price)}/palé · ${formatNumber(line.pallets)} palés · ` +
+      `${line.zone == null ? "Destino a consultar" : `Zona ${line.zone} · ${formatEuro(line.unit_price)}/palé`} · ${formatNumber(line.pallets)} palés · ` +
       `${formatNumber(line.weight_kg_per_pallet)} kg/palé → factor ×${line.factor == null ? "consultar" : formatNumber(line.factor, 1)} · ` +
       `${line.consultation_required
-        ? "Consultar"
-        : `${formatNumber(line.pallets)} × ${formatNumber(line.factor, 1)} = ${formatNumber(line.billable_pallets)} palés facturables; ${formatNumber(line.billable_pallets)} × ${formatEuro(line.unit_price)} = ${formatEuro(line.subtotal)}`}`
+        ? line.consultation_reasons.join(" · ")
+        : `${formatNumber(line.billable_pallets)} palés facturables; ${formatLineAmount(line)}`}`
     ));
     rows.push(`Palés introducidos: ${formatNumber(quote.input_pallets)}`);
     rows.push(`Palés facturables: ${formatNumber(quote.billable_pallets)}`);
@@ -176,6 +179,7 @@ export default function PalletQuoteCalculator() {
           origin: line.origin,
           origin_manual: line.origin_manual,
           town: line.destination,
+          town_manual: line.town_manual,
           pallets: line.pallets,
           weight_kg: line.weight_kg_per_pallet,
         })),
@@ -211,6 +215,9 @@ export default function PalletQuoteCalculator() {
             </div>
             <p className="max-w-[390px] text-sm leading-relaxed text-[#5c7079]">
               Elige origen y destino. Fuera del corredor, el envío pasa a presupuesto aparte.
+              <a href="#ftl" className="mt-2 block font-bold text-[#087a98] underline">
+                ¿Necesitas camión dedicado? Carga completa (FTL) desde 140 €
+              </a>
             </p>
           </div>
 
@@ -282,7 +289,7 @@ export default function PalletQuoteCalculator() {
 
                 <p className="text-[11px] leading-relaxed text-slate-500">
                   Los municipios de zonas 1–3 permiten calcular el envío automáticamente. Un origen de zonas 4–5 o fuera de la lista se envía como presupuesto aparte.
-                  El importe reproduce la tarifa por palé proporcionada; no desglosa el IVA.
+                  Cada zona tiene un cobro mínimo. Si hay varias entregas en una misma zona o un municipio fuera de la tarifa, solicita una valoración. El importe no desglosa el IVA.
                 </p>
               </div>
 
@@ -320,12 +327,15 @@ export default function PalletQuoteCalculator() {
                 <div className="mt-4 space-y-2 text-xs text-[#d0dce0]">
                   {quote?.lines.length ? quote.lines.map((line, index) => (
                     <div key={`${line.destination}-${index}`} className="flex justify-between gap-3">
-                      <span className="min-w-0 truncate">Línea {index + 1} · Z{line.zone} · {formatEuro(line.unit_price)}/palé</span>
+                      <span className="min-w-0 truncate">
+                        Línea {index + 1} · {line.zone == null ? "Destino a consultar" : `Z${line.zone} · ${formatEuro(line.unit_price)}/palé`}
+                        {line.minimum_applied && " · Mínimo aplicado"}
+                      </span>
                       <strong>{line.subtotal == null ? "Consultar" : formatEuro(line.subtotal)}</strong>
                     </div>
                   )) : (
                     <p className="leading-relaxed text-[#d0dce0]">
-                      Precio = palés facturables × tarifa de la zona de destino. El peso determina el factor aplicado.
+                      Multiplicamos los palés facturables por la tarifa de destino y aplicamos el mínimo de esa zona si corresponde.
                     </p>
                   )}
                 </div>
@@ -461,7 +471,7 @@ export default function PalletQuoteCalculator() {
 
           <details id="zonas" className="mt-4 scroll-mt-24 border border-slate-200 bg-white">
             <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-4 text-sm font-bold text-[#173947] [&::-webkit-details-marker]:hidden sm:px-5">
-              <span>Ver zonas y municipios · {towns.length} municipios</span>
+              <span>Ver zonas y localidades · {towns.length} localidades</span>
               <CaretDownIcon size={18} className="shrink-0 text-slate-500" aria-hidden="true" />
             </summary>
             <div className="grid gap-px border-t border-slate-200 bg-slate-200 md:grid-cols-2 xl:grid-cols-3">
@@ -472,6 +482,9 @@ export default function PalletQuoteCalculator() {
                     <strong className="shrink-0 text-sm text-[#123443]">{formatEuro(zone.price)}/palé</strong>
                   </div>
                   <p className="mt-1 text-xs text-slate-500">{zone.coverage}</p>
+                  {zone.minimum_charge != null && (
+                    <p className="mt-1 text-xs font-semibold text-[#123443]">Mínimo {formatEuro(zone.minimum_charge)}</p>
+                  )}
                   <p className="mt-3 text-[11px] leading-relaxed text-slate-600">
                     {towns.filter((town) => town.zone === zone.id).map((town) => town.name).join(" · ")}
                   </p>
@@ -483,6 +496,7 @@ export default function PalletQuoteCalculator() {
       </section>
 
       <div className="h-1 bg-[#f6bb26]" aria-hidden="true" />
+      <FtlQuoteSection />
     </>
   );
 }

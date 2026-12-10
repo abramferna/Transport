@@ -1,7 +1,7 @@
 const QUESTIONS = [
   {
     question: "¿Cómo se calcula el precio de cada línea?",
-    answer: "Se multiplica el precio por palé de la zona de destino por los palés facturables. Selecciona el origen: las zonas 1–3 se calculan automáticamente; las zonas 4–5 y los orígenes no incluidos se envían como presupuesto aparte.",
+    answer: "Multiplicamos la tarifa de destino por los palés facturables. Si el resultado queda por debajo del mínimo de la zona, aplicamos ese mínimo. Las recogidas en las zonas 4 y 5 o fuera de la lista requieren presupuesto aparte.",
   },
   {
     question: "¿Qué significa “palés facturables”?",
@@ -13,15 +13,15 @@ const QUESTIONS = [
   },
   {
     question: "¿Puedo incluir destinos y orígenes distintos?",
-    answer: "Sí. Añade una línea por cada destino y elige un origen en el mismo buscador de municipios. Los orígenes fuera del corredor se marcan para presupuesto aparte y no reciben una tarifa automática.",
+    answer: "Sí. Añade una línea por entrega. Si tienes varias entregas en una misma zona, ViaNordTrans valorará esas líneas juntas. El cotizador muestra aparte el importe de las entregas que ya se pueden calcular.",
   },
   {
     question: "¿Y si mi destino no aparece en la lista?",
-    answer: "La tarifa automática cubre las poblaciones indicadas en las cinco zonas. Para otros destinos, contacta con nosotros y revisaremos el recorrido.",
+    answer: "Escribe el municipio y selecciona la opción para solicitar presupuesto aparte. Envía los datos del envío y ViaNordTrans revisará el recorrido.",
   },
   {
     question: "¿El precio incluye otros servicios o recargos?",
-    answer: "Esta calculadora aplica únicamente la tarifa por palé y zona del documento facilitado. Fecha, horario, accesos y necesidades especiales se confirman con ViaNordTrans antes de cerrar el servicio.",
+    answer: "Fecha, horario, accesos y necesidades especiales se confirman con ViaNordTrans antes de cerrar el servicio.",
   },
 ];
 
