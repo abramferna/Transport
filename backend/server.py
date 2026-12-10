@@ -26,6 +26,7 @@ ROOT_DIR = Path(__file__).parent
 API_MODULE_DIR = ROOT_DIR.parent / "api"
 if str(API_MODULE_DIR) not in sys.path:
     sys.path.insert(0, str(API_MODULE_DIR))
+from ftl_requests import FTL_SERVICE_LABEL, ftl_quote_fields
 from pallet_pricing import (
     calculate_pallet_quote,
     describe_pallet_quote,
@@ -469,6 +470,8 @@ def _build_admin_html(q: dict) -> str:
         "b2b": "Plan B2B semanal",
         "palets": "Presupuesto por palé y zonas",
     }.get(q.get("tipo"), "Servicio puntual B2C")
+    if (q.get("descripcion") or "").startswith(FTL_SERVICE_LABEL):
+        tipo_label = FTL_SERVICE_LABEL
     paradas = q.get("paradas") or []
     paradas_html = ""
     if paradas:
@@ -652,9 +655,12 @@ async def create_quote(payload: QuoteCreate):
 
     # Fire & forget: Supabase sync + emails
     asyncio.create_task(_sync_to_supabase(doc))
+    is_ftl = payload.servicio == "ftl"
+    service = "Nueva solicitud FTL" if is_ftl else "Nuevo presupuesto"
+    recipient = ADMIN_NOTIFY_EMAIL or ("info@vianordtrans.es" if is_ftl else "")
     asyncio.create_task(send_email_safe(
-        ADMIN_NOTIFY_EMAIL,
-        f"[Nuevo presupuesto] {quote.reference} · {quote.origen}→{quote.destino}",
+        recipient,
+        f"[{service}] {quote.reference} · {quote.origen}→{quote.destino}",
         _build_admin_html(doc),
     ))
     asyncio.create_task(send_email_safe(
@@ -663,6 +669,15 @@ async def create_quote(payload: QuoteCreate):
         _build_client_html(doc),
     ))
     return quote
+
+
+@api_router.post("/ftl-quotes", response_model=Quote, status_code=201)
+async def create_ftl_quote(payload: dict):
+    try:
+        fields = ftl_quote_fields(payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return await create_quote(QuoteCreate(**fields))
 
 
 @api_router.post("/pallet-quotes", response_model=Quote)

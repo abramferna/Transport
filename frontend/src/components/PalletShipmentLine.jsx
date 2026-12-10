@@ -24,6 +24,14 @@ export const formatNumber = (value, digits = 2) =>
 export const formatEuro = (value) =>
   new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" }).format(value);
 
+export const formatLineAmount = (line) => {
+  if (line.subtotal == null) return "Consultar con ViaNordTrans";
+  const calculation = `${formatNumber(line.billable_pallets)} × ${formatEuro(line.unit_price)}`;
+  return line.minimum_applied
+    ? `${calculation} = ${formatEuro(line.base_subtotal)} · mínimo aplicado: ${formatEuro(line.subtotal)}`
+    : `${calculation} = ${formatEuro(line.subtotal)}`;
+};
+
 export const fieldClass =
   "mt-1.5 h-12 w-full rounded-sm border border-slate-300 bg-white px-3.5 text-[15px] font-medium text-[#102d3a] outline-none transition focus:border-[#087a98] focus:ring-2 focus:ring-[#087a98]/15";
 
@@ -82,12 +90,12 @@ function TownPicker({
           autoComplete="address-level2"
           value={value}
           maxLength={160}
-          placeholder="Escribe el municipio de recogida"
+          placeholder={isOrigin ? "Escribe el municipio de recogida" : "Escribe el municipio de entrega"}
           onChange={(event) => onChange(event.target.value)}
-          aria-label={`Origen fuera del corredor, línea ${lineIndex}`}
+          aria-label={`${label} a consultar, línea ${lineIndex}`}
         />
         <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
-          <span className="text-[10px] font-semibold text-amber-800">Presupuesto aparte · sin tarifa automática</span>
+          <span className="text-[10px] font-semibold text-amber-800">Consultar con ViaNordTrans</span>
           <button
             type="button"
             onClick={() => {
@@ -135,7 +143,7 @@ function TownPicker({
               setQuery(matches[0].name);
               editing.current = false;
               setOpen(false);
-            } else if (event.key === "Enter" && isOrigin && query.trim() && matches.length === 0) {
+            } else if (event.key === "Enter" && query.trim() && matches.length === 0) {
               event.preventDefault();
               onChange(query.trim());
               onManualChange(true);
@@ -179,9 +187,9 @@ function TownPicker({
             </li>
           )) : (
             <li className="px-3.5 py-3 text-sm text-slate-500">
-              {isOrigin && query.trim() ? (
+              {query.trim() ? (
                 <div className="space-y-2">
-                  <p>Este origen no está en la lista automática.</p>
+                  <p>Este municipio requiere presupuesto aparte.</p>
                   <button
                     type="button"
                     onClick={() => {
@@ -263,7 +271,9 @@ export default function PalletShipmentLine({ line, index, towns, result, onChang
             lineIndex={index + 1}
             field="destination"
             label="Destino"
-            selectedPrice={destination?.price}
+            selectedPrice={line.town_manual ? null : destination?.price}
+            manual={line.town_manual}
+            onManualChange={(town_manual) => onChange({ town_manual })}
           />
         </div>
 
@@ -358,7 +368,7 @@ export default function PalletShipmentLine({ line, index, towns, result, onChang
           <div className="sm:col-span-2 lg:col-span-12 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs text-slate-600">
             <div>
               <p className="font-bold text-[#163744]">
-                Zona {lineResult.zone} · {formatEuro(lineResult.unit_price)} por palé
+                {lineResult.zone == null ? "Destino a consultar" : `Zona ${lineResult.zone} · ${formatEuro(lineResult.unit_price)} por palé`}
               </p>
               <p className="mt-0.5">
                 {formatNumber(lineResult.weight_kg_per_pallet)} kg/palé → factor ×{formatNumber(lineResult.factor, 1)}
@@ -373,9 +383,7 @@ export default function PalletShipmentLine({ line, index, towns, result, onChang
               )}
             </div>
             <strong className="text-sm text-[#143746]">
-              {lineResult.subtotal == null
-                ? "Presupuesto aparte"
-                : `${formatNumber(lineResult.billable_pallets)} × ${formatEuro(lineResult.unit_price)} = ${formatEuro(lineResult.subtotal)}`}
+              {formatLineAmount(lineResult)}
             </strong>
           </div>
         ) : null}
