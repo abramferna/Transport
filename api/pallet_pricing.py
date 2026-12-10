@@ -1,5 +1,6 @@
 """Per-pallet destination tariff from the ViaNordTrans calculator supplied by the user."""
 
+from collections import Counter
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 import math
 from unicodedata import normalize
@@ -7,38 +8,43 @@ from unicodedata import normalize
 ZONES = [
     {
         "id": 1,
-        "name": "Girona y Costa Brava central",
-        "coverage": "Gironès, Pla de l'Estany, Baix Empordà y Alt Empordà central / Selva central",
-        "price": 44,
-        "towns": """Aiguaviva|Avinyonet de Puigventós|Banyoles|Begur|Bescanó|Bordils|Borrassà|Cabanelles|Caldes de Malavella|Calonge i Sant Antoni|Campllong|Camós|Cassà de la Selva|Castell d'Aro|Celrà|Cornellà del Terri|Corçà|Crespià|Cruïlles|Esponellà|Figueres|Flaçà|Fontcoberta|Forallac|Fornells de la Selva|Girona|La Bisbal d'Empordà|Lladó|Llagostera|Maçanet de la Selva|Monells|Navata|Palafrugell|Palamós|Pals|Peralada|Platja d'Aro|Porqueres|Quart|Riudarenes|Riudellots de la Selva|Salt|Sant Feliu de Guíxols|Sant Gregori|Sant Julià de Ramis|Santa Coloma de Farners|Santa Cristina d'Aro|Santa Llogaia d'Àlguema|Sarrià de Ter|Serinyà|Sils|Torroella de Montgrí|Ullà|Verges|Vidreres|Vilablareix|Vilademuls|Vilafant|Vilamalla|Vilobí d'Onyar""",
+        "name": "Girona y rutas habituales",
+        "coverage": "Gironès, Costa Brava, Banyoles y Olot, corredor de Figueres a La Jonquera y Maçanet de la Selva",
+        "price": 33,
+        "minimum_charge": 60,
+        "towns": """Agullana|Aiguaviva|Albons|Amer|Anglès|Argelaguer|Avinyonet de Puigventós|Banyoles|Bàscara|Begur|Bellcaire d'Empordà|Besalú|Bescanó|Beuda|Biure|Blanes|Bordils|Borrassà|Brunyola i Sant Martí Sapresa|Cabanelles|Cabanes|Caldes de Malavella|Calonge i Sant Antoni|Camós|Campllong|Capmany|Cassà de la Selva|Castell d'Aro|Castell-Platja d'Aro|Castellfollit de la Roca|Castelló d'Empúries|Celrà|Cervià de Ter|Colomers|Corçà|Cornellà del Terri|Crespià|Cruïlles|Cruïlles, Monells i Sant Sadurní de l'Heura|el Far d'Empordà|Empuriabrava|Esponellà|Figueres|Flaçà|Foixà|Fontanilles|Fontcoberta|Forallac|Fornells de la Selva|Garrigàs|Garrigoles|Girona|Gualta|Jafre|Juià|l'Armentera|L'Escala|La Bisbal d'Empordà|La Cellera de Ter|La Jonquera|la Tallada d'Empordà|La Vall d'en Bas|la Vall de Bianya|les Planes d'Hostoles|Les Preses|Lladó|Llagostera|Llambilles|Llers|Lloret de Mar|Maçanet de la Selva|Maià de Montcal|Massanes|Monells|Mont-ras|Montagut i Oix|Navata|Olot|Ordis|Palafrugell|Palamós|Palau de Santa Eulàlia|Palau-sator|Palau-saverdera|Palol de Revardit|Pals|Pau|Peralada|Platja d'Aro|Pont de Molins|Pontós|Porqueres|Quart|Regencós|Riudarenes|Riudellots de la Selva|Sales de Llierca|Salt|Sant Andreu Salou|Sant Feliu de Buixalleu|Sant Feliu de Guíxols|Sant Feliu de Pallerols|Sant Ferriol|Sant Gregori|Sant Jaume de Llierca|Sant Joan de Mollet|Sant Joan les Fonts|Sant Jordi Desvalls|Sant Julià de Ramis|Sant Julià del Llor i Bonmatí|Sant Miquel de Fluvià|Sant Mori|Sant Pere Pescador|Santa Coloma de Farners|Santa Cristina d'Aro|Santa Llogaia d'Àlguema|Sarrià de Ter|Saus, Camallera i Llampaies|Serinyà|Serra de Daró|Sils|Tordera|Torrent|Torroella de Fluvià|Torroella de Montgrí|Tortellà|Tossa de Mar|Ullà|Ullastret|Ultramort|Vall-llobrega|Ventalló|Verges|Vidreres|Vila-sacra|Vilabertran|Vilablareix|Viladamat|Viladasens|Vilademuls|Vilafant|Vilamacolum|Vilamalla|Vilanant|Vilaür|Vilobí d'Onyar|Vilopriu""",
     },
     {
         "id": 2,
-        "name": "Resto de Girona y periferia",
-        "coverage": "Alt Empordà norte, Garrotxa, Selva norte/costa y Cerdanya",
-        "price": 50,
-        "towns": """Agullana|Alp|Amer|Anglès|Arbúcies|Argelaguer|Bellver de Cerdanya|Besalú|Blanes|Breda|Cadaqués|Capmany|Castellfollit de la Roca|Castelló d'Empúries|Colera|Empuriabrava|Ger|Guils de Cerdanya|Hostalric|L'Escala|La Cellera de Ter|La Jonquera|La Vajol|La Vall d'en Bas|Les Preses|Llançà|Lloret de Mar|Llívia|Maçanet de Cabrenys|Montagut i Oix|Olot|Portbou|Puigcerdà|Roses|Sant Feliu de Pallerols|Sant Hilari Sacalm|Sant Joan les Fonts|Sant Pere Pescador|Santa Pau|Tossa de Mar|Tortellà""",
+        "name": "Maresme, Vic y ramales de Girona",
+        "coverage": "Roses y Alt Empordà interior, Maresme, Vic y alrededores, y entrada norte de Barcelona y del Vallès",
+        "price": 39,
+        "minimum_charge": 80,
+        "towns": """Albanyà|Alella|Arbúcies|Arenys de Mar|Arenys de Munt|Argentona|Badalona|Barberà del Vallès|Boadella i les Escaules|Breda|Cabrera de Mar|Cabrils|Cadaqués|Calella|Calldetenes|Campins|Canet d'Adri|Canet de Mar|Cantallops|Cardedeu|Castellar del Vallès|Centelles|Cerdanyola del Vallès|Colera|Darnius|Dosrius|El Masnou|el Port de la Selva|Espolla|Fogars de la Selva|Fogars de Montclús|Folgueroles|Fortià|Garriguella|Granollers|Gualba|Gurb|Hostalric|La Garriga|La Llagosta|la Pera|la Roca del Vallès|la Selva de Mar|La Vajol|Les Franqueses del Vallès|Llançà|Llinars del Vallès|Maçanet de Cabrenys|Madremanya|Malgrat de Mar|Malla|Manlleu|Martorelles|Masarac|Mataró|Mieres|Mollet de Peralada|Mollet del Vallès|Montcada i Reixac|Montmeló|Montornès del Vallès|Muntanyola|Òrrius|Osor|Palafolls|Parets del Vallès|Parlavà|Pedret i Marzà|Pineda de Mar|Portbou|Premià de Dalt|Premià de Mar|Rabós|Riells i Viabrea|Ripollet|Riudaura|Roda de Ter|Roses|Rupià|Rupit i Pruit|Sabadell|Sant Adrià de Besòs|Sant Andreu de Llavaneres|Sant Aniol de Finestres|Sant Bartomeu del Grau|Sant Cebrià de Vallalta|Sant Celoni|Sant Climent Sescebes|Sant Cugat del Vallès|Sant Hilari Sacalm|Sant Hipòlit de Voltregà|Sant Iscle de Vallalta|Sant Llorenç de la Muga|Sant Martí de Llémena|Sant Martí Vell|Sant Miquel de Campmajor|Sant Pol de Mar|Sant Vicenç de Montalt|Santa Coloma de Gramenet|Santa Eugènia de Berga|Santa Eulàlia de Riuprimer|Santa Maria de Palautordera|Santa Pau|Santa Susanna|Siurana|Susqueda|Taradell|Teià|Terrades|Tona|Torelló|Vallgorguina|Vic|Vidrà|Vilajuïga|Vilalba Sasserra|Vilanova del Vallès|Vilassar de Dalt|Vilassar de Mar""",
     },
     {
         "id": 3,
-        "name": "Barcelona y área metropolitana",
-        "coverage": "Barcelonès, Vallès Occidental, Vallès Oriental, Maresme, Baix Llobregat, Garraf y Alt Penedès",
-        "price": 60,
-        "towns": """Alella|Arenys de Mar|Argentona|Badalona|Barberà del Vallès|Barcelona|Calella|Canet de Mar|Cardedeu|Castellar del Vallès|Castelldefels|Cerdanyola del Vallès|Cornellà de Llobregat|Cubelles|El Masnou|El Prat de Llobregat|Esplugues de Llobregat|Gavà|Granollers|L'Hospitalet de Llobregat|La Garriga|La Llagosta|Les Franqueses del Vallès|Martorell|Martorelles|Mataró|Mollet del Vallès|Montcada i Reixac|Montmeló|Montornès del Vallès|Olesa de Montserrat|Parets del Vallès|Pineda de Mar|Premià de Dalt|Premià de Mar|Ripollet|Rubí|Sabadell|Sant Adrià de Besòs|Sant Andreu de la Barca|Sant Boi de Llobregat|Sant Celoni|Sant Cugat del Vallès|Sant Feliu de Llobregat|Sant Sadurní d'Anoia|Santa Coloma de Gramenet|Sitges|Teià|Terrassa|Viladecans|Vilafranca del Penedès|Vilanova i la Geltrú|Vilassar de Dalt|Vilassar de Mar""",
+        "name": "Barcelona y área metropolitana oeste",
+        "coverage": "Barcelona, L’Hospitalet, Baix Llobregat, Rubí y Terrassa",
+        "price": 44,
+        "minimum_charge": 100,
+        "towns": """Barcelona|Castelldefels|Cornellà de Llobregat|El Prat de Llobregat|Esplugues de Llobregat|Gavà|L'Hospitalet de Llobregat|Martorell|Olesa de Montserrat|Rubí|Sant Andreu de la Barca|Sant Boi de Llobregat|Sant Feliu de Llobregat|Terrassa|Viladecans""",
     },
     {
         "id": 4,
-        "name": "Cataluña central y Lleida",
-        "coverage": "Ripollès, Osona, Bages, Berguedà, Anoia, Solsonès, Segarra, Urgell, Pla d'Urgell, Noguera, Segrià y Pirineo de Lleida",
-        "price": 80,
-        "towns": """Agramunt|Alcarràs|Almacelles|Alpicat|Artesa de Segre|Artés|Bagà|Balaguer|Bellpuig|Bellvís|Berga|Campdevànol|Camprodon|Capellades|Cardona|Centelles|Cervera|El Pont de Suert|Gironella|Golmés|Guardiola de Berguedà|Guissona|Igualada|La Seu d'Urgell|Les Borges Blanques|Linyola|Llanars|Lleida|Manlleu|Manresa|Masquefa|Mollerussa|Molló|Navàs|Piera|Planoles|Ponts|Puig-reig|Ribes de Freser|Ripoll|Roda de Ter|Sallent|Sant Fruitós de Bages|Sant Hipòlit de Voltregà|Sant Joan de les Abadesses|Sant Joan de Vilatorrada|Sant Llorenç de Morunys|Setcases|Solsona|Sort|Soses|Súria|Taradell|Tona|Torelló|Torrefarrera|Tremp|Tàrrega|Vallfogona de Ripollès|Vic|Vielha|Vilanova del Camí|Òdena""",
+        "name": "Interior y Pirineo",
+        "coverage": "Bages, Ripollès, Cerdanya, Cataluña central y corredor de Lleida",
+        "price": 65,
+        "minimum_charge": 250,
+        "towns": """Agramunt|Alcarràs|Almacelles|Alp|Alpicat|Artés|Artesa de Segre|Bagà|Balaguer|Bellpuig|Bellver de Cerdanya|Bellvís|Berga|Campdevànol|Campelles|Camprodon|Capellades|Cardona|Cervera|El Pont de Suert|Ger|Gironella|Golmés|Gombrèn|Guardiola de Berguedà|Guils de Cerdanya|Guissona|Igualada|La Seu d'Urgell|Les Borges Blanques|les Llosses|Linyola|Llanars|Lleida|Llívia|Manresa|Masquefa|Mollerussa|Molló|Navàs|Òdena|Ogassa|Pardines|Piera|Planoles|Ponts|Puig-reig|Puigcerdà|Queralbs|Ribes de Freser|Ripoll|Sallent|Sant Fruitós de Bages|Sant Joan de les Abadesses|Sant Joan de Vilatorrada|Sant Llorenç de Morunys|Sant Pau de Segúries|Setcases|Solsona|Sort|Soses|Súria|Tàrrega|Torrefarrera|Toses|Tremp|Vallfogona de Ripollès|Vielha|Vielha e Mijaran|Vilallonga de Ter|Vilanova del Camí""",
     },
     {
         "id": 5,
-        "name": "Tarragona y Terres de l'Ebre",
-        "coverage": "Tarragonès, Baix Camp, Alt Camp, Baix Penedès, Conca de Barberà, Priorat, Terra Alta, Ribera d'Ebre, Baix Ebre y Montsià",
-        "price": 90,
-        "towns": """Alcanar|Alcover|Altafulla|Amposta|Batea|Calafell|Cambrils|Constantí|Cornudella de Montsant|Cunit|Deltebre|El Pla de Santa Maria|El Vendrell|Falset|Flix|Gandesa|Horta de Sant Joan|L'Aldea|L'Ampolla|L'Arboç|l'Espluga de Francolí|La Canonja|La Selva del Camp|La Sénia|Marçà|Mont-roig del Camp|Montblanc|Móra d'Ebre|Móra la Nova|Reus|Riudoms|Roquetes|Salou|Sant Carles de la Ràpita|Tarragona|Torredembarra|Tortosa|Ulldecona|Valls|Vila-seca""",
+        "name": "Corredor sur y Terres de l’Ebre",
+        "coverage": "Garraf, Penedès, Tarragona y Terres de l’Ebre",
+        "price": 75,
+        "minimum_charge": 300,
+        "towns": """Alcanar|Alcover|Altafulla|Amposta|Batea|Calafell|Cambrils|Constantí|Cornudella de Montsant|Cubelles|Cunit|Deltebre|El Pla de Santa Maria|El Vendrell|Falset|Flix|Gandesa|Horta de Sant Joan|L'Aldea|L'Ampolla|L'Arboç|l'Espluga de Francolí|La Canonja|la Ràpita|La Selva del Camp|La Sénia|Marçà|Mont-roig del Camp|Montblanc|Móra d'Ebre|Móra la Nova|Reus|Riudoms|Roquetes|Salou|Sant Carles de la Ràpita|Sant Sadurní d'Anoia|Sitges|Tarragona|Torredembarra|Tortosa|Ulldecona|Valls|Vila-seca|Vilafranca del Penedès|Vilanova i la Geltrú""",
     },
 ]
 
@@ -114,6 +120,11 @@ def calculate_pallet_quote(lines):
     if not isinstance(lines, list) or not 1 <= len(lines) <= MAX_LINES:
         raise ValueError(f"El presupuesto debe contener entre 1 y {MAX_LINES} líneas.")
 
+    destination_zone_counts = Counter(
+        TOWN_TO_ZONE.get(normalize_town(line.get("town")))
+        for line in lines
+        if isinstance(line, dict) and line.get("town_manual") is not True
+    )
     calculated = []
     input_pallets = Decimal("0")
     billable_pallets = Decimal("0")
@@ -152,10 +163,26 @@ def calculate_pallet_quote(lines):
                 )
 
         town_name = str(line.get("town", "")).strip()
-        zone_id = TOWN_TO_ZONE.get(normalize_town(town_name))
-        if zone_id is None:
-            raise ValueError(f"El destino de la línea {index} no está en las zonas de reparto.")
-        zone = ZONES[zone_id - 1]
+        if not town_name or len(town_name) > 160:
+            raise ValueError(f"Indica un destino válido para la línea {index}.")
+        town_manual = line.get("town_manual") is True
+        zone_id = None
+        zone = None
+        if town_manual:
+            consultation_reasons.append("Destino a consultar con ViaNordTrans")
+        else:
+            zone_id = TOWN_TO_ZONE.get(normalize_town(town_name))
+            if zone_id is None:
+                raise ValueError(f"El destino de la línea {index} no está en las zonas de reparto.")
+            zone = ZONES[zone_id - 1]
+            town_name = next(
+                town for town in zone["towns"].split("|")
+                if normalize_town(town) == normalize_town(town_name)
+            )
+            if destination_zone_counts[zone_id] > 1:
+                consultation_reasons.append(
+                    f"Varias entregas en la zona {zone_id}: consulta con ViaNordTrans"
+                )
 
         pallets = decimal_value(
             line.get("pallets"), f"Número de palés, línea {index}",
@@ -164,19 +191,18 @@ def calculate_pallet_quote(lines):
         weight = decimal_value(
             line.get("weight_kg"), f"Peso por palé, línea {index}", Decimal("1"),
         )
+        base_subtotal = subtotal = None
         if weight > Decimal("1300"):
             consultation_reasons.append("Más de 1.300 kg por palé")
             factor = None
             billed = None
-            subtotal = None
         else:
             factor = next(multiplier for limit, multiplier in WEIGHT_FACTORS if weight <= limit)
             billed = pallets * factor
-            if origin_requires_consultation:
-                subtotal = None
-            else:
+            if not consultation_reasons:
                 try:
-                    subtotal = _money(billed * Decimal(str(zone["price"])))
+                    base_subtotal = _money(billed * zone["price"])
+                    subtotal = max(base_subtotal, Decimal(zone["minimum_charge"]))
                 except InvalidOperation:
                     raise ValueError(f"El importe de la línea {index} es demasiado grande para calcularlo.")
         if consultation_reasons:
@@ -192,17 +218,18 @@ def calculate_pallet_quote(lines):
             "origin_zone": origin_zone_id,
             "origin_requires_consultation": origin_requires_consultation,
             "consultation_reasons": consultation_reasons,
-            "destination": next(
-                town for town in zone["towns"].split("|")
-                if normalize_town(town) == normalize_town(town_name)
-            ),
-            "zone": zone["id"],
-            "zone_name": zone["name"],
-            "unit_price": zone["price"],
+            "destination": town_name,
+            "town_manual": town_manual,
+            "zone": zone_id,
+            "zone_name": zone["name"] if zone else None,
+            "unit_price": zone["price"] if zone else None,
+            "minimum_charge": zone["minimum_charge"] if zone else None,
             "pallets": json_number(pallets, f"Número de palés, línea {index}"),
             "weight_kg_per_pallet": json_number(weight, f"Peso por palé, línea {index}"),
             "factor": json_number(factor, f"Factor de la línea {index}") if factor is not None else None,
             "billable_pallets": json_number(billed, f"Palés facturables, línea {index}") if billed is not None else None,
+            "base_subtotal": json_number(base_subtotal, f"Base de la línea {index}") if base_subtotal is not None else None,
+            "minimum_applied": subtotal is not None and subtotal > base_subtotal,
             "subtotal": json_number(subtotal, f"Subtotal de la línea {index}") if subtotal is not None else None,
             "consultation_required": bool(consultation_reasons),
         })
@@ -228,11 +255,17 @@ def describe_pallet_quote(quote, comments=""):
             if line["subtotal"] is not None
             else "CONSULTAR (" + "; ".join(line["consultation_reasons"]) + ")"
         )
+        if line.get("minimum_applied"):
+            amount += f" (mínimo de zona; tarifa por palés: {line['base_subtotal']:.2f} €)"
         factor = line["factor"] if line["factor"] is not None else "consultar"
         billed = line["billable_pallets"] if line["billable_pallets"] is not None else "—"
+        rate = (
+            f"zona {line['zone']}, {line['unit_price']} €/palé"
+            if line["zone"] is not None else "destino a consultar"
+        )
         details.append(
             f"Línea {index}: {line['origin']} → {line['destination']} "
-            f"(zona {line['zone']}, {line['unit_price']} €/palé), "
+            f"({rate}), "
             f"{line['pallets']:g} palés × {line['weight_kg_per_pallet']:g} kg, "
             f"factor {factor}, {billed} palés facturables = {amount}"
         )
