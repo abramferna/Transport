@@ -22,6 +22,7 @@ if _here not in sys.path:
     sys.path.insert(0, _here)
 
 from towns import TOWNS, get_town
+from ftl_requests import FTL_SERVICE_LABEL, ftl_quote_fields
 from pallet_pricing import (
     calculate_pallet_quote,
     describe_pallet_quote,
@@ -294,6 +295,8 @@ def _admin_html(q):
         "b2b": "Plan B2B semanal",
         "palets": "Presupuesto por palé y zonas",
     }.get(q.get("tipo"), "Servicio puntual B2C")
+    if (q.get("descripcion") or "").startswith(FTL_SERVICE_LABEL):
+        tipo_label = FTL_SERVICE_LABEL
     tel        = (q.get("telefono") or "").replace(" ", "").replace("+34", "")
     return f"""<div style='font-family:Arial,sans-serif;max-width:640px;margin:0 auto;background:#fff;border:1px solid #E2E8F0'>
       <div style='background:#0F172A;padding:24px 28px'>
@@ -504,7 +507,13 @@ def handle_post(path, body):
         except Exception as e:
             return _err(str(e))
 
-    if path == "/quotes":
+    if path in ("/quotes", "/ftl-quotes"):
+        is_ftl = path == "/ftl-quotes"
+        if is_ftl:
+            try:
+                body = ftl_quote_fields(body)
+            except ValueError as e:
+                return _err(str(e), 400)
         if not SUPABASE_URL:
             return _err("DB not configured", 503)
         try:
@@ -532,8 +541,10 @@ def handle_post(path, body):
             }
             saved  = sb_insert("quotes", row)
             result = saved[0] if isinstance(saved, list) and saved else row
-            send_email(ADMIN_EMAIL,
-                f"[Nuevo presupuesto] {row['reference']} - {row['origen']} a {row['destino']}",
+            service = "Nueva solicitud FTL" if is_ftl else "Nuevo presupuesto"
+            recipient = ADMIN_EMAIL or ("info@vianordtrans.es" if is_ftl else "")
+            send_email(recipient,
+                f"[{service}] {row['reference']} - {row['origen']} a {row['destino']}",
                 _admin_html(row))
             send_email(row["email"],
                 f"Hemos recibido tu solicitud - Ref. {row['reference']}",
