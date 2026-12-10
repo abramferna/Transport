@@ -15,9 +15,9 @@ ZONES = [
     {
         "id": 2,
         "name": "Resto de Girona y periferia",
-        "coverage": "Alt Empordà norte, Garrotxa, Ripollès, Selva norte/costa y Cerdanya",
+        "coverage": "Alt Empordà norte, Garrotxa, Selva norte/costa y Cerdanya",
         "price": 50,
-        "towns": """Agullana|Alp|Amer|Anglès|Arbúcies|Argelaguer|Bellver de Cerdanya|Besalú|Blanes|Breda|Cadaqués|Campdevànol|Camprodon|Capmany|Castellfollit de la Roca|Castelló d'Empúries|Colera|Empuriabrava|Ger|Guils de Cerdanya|Hostalric|L'Escala|La Cellera de Ter|La Jonquera|La Vajol|La Vall d'en Bas|Les Preses|Llanars|Llançà|Lloret de Mar|Llívia|Maçanet de Cabrenys|Molló|Montagut i Oix|Olot|Planoles|Portbou|Puigcerdà|Ribes de Freser|Ripoll|Roses|Sant Feliu de Pallerols|Sant Hilari Sacalm|Sant Joan de les Abadesses|Sant Joan les Fonts|Sant Pere Pescador|Santa Pau|Setcases|Tossa de Mar|Tortellà|Vallfogona de Ripollès""",
+        "towns": """Agullana|Alp|Amer|Anglès|Arbúcies|Argelaguer|Bellver de Cerdanya|Besalú|Blanes|Breda|Cadaqués|Capmany|Castellfollit de la Roca|Castelló d'Empúries|Colera|Empuriabrava|Ger|Guils de Cerdanya|Hostalric|L'Escala|La Cellera de Ter|La Jonquera|La Vajol|La Vall d'en Bas|Les Preses|Llançà|Lloret de Mar|Llívia|Maçanet de Cabrenys|Montagut i Oix|Olot|Portbou|Puigcerdà|Roses|Sant Feliu de Pallerols|Sant Hilari Sacalm|Sant Joan les Fonts|Sant Pere Pescador|Santa Pau|Tossa de Mar|Tortellà""",
     },
     {
         "id": 3,
@@ -29,9 +29,9 @@ ZONES = [
     {
         "id": 4,
         "name": "Cataluña central y Lleida",
-        "coverage": "Osona, Bages, Berguedà, Anoia, Solsonès, Segarra, Urgell, Pla d'Urgell, Noguera, Segrià y Pirineo de Lleida",
+        "coverage": "Ripollès, Osona, Bages, Berguedà, Anoia, Solsonès, Segarra, Urgell, Pla d'Urgell, Noguera, Segrià y Pirineo de Lleida",
         "price": 80,
-        "towns": """Agramunt|Alcarràs|Almacelles|Alpicat|Artesa de Segre|Artés|Bagà|Balaguer|Bellpuig|Bellvís|Berga|Capellades|Cardona|Centelles|Cervera|El Pont de Suert|Gironella|Golmés|Guardiola de Berguedà|Guissona|Igualada|La Seu d'Urgell|Les Borges Blanques|Linyola|Lleida|Manlleu|Manresa|Masquefa|Mollerussa|Navàs|Piera|Ponts|Puig-reig|Roda de Ter|Sallent|Sant Fruitós de Bages|Sant Hipòlit de Voltregà|Sant Joan de Vilatorrada|Sant Llorenç de Morunys|Solsona|Sort|Soses|Súria|Taradell|Tona|Torelló|Torrefarrera|Tremp|Tàrrega|Vic|Vielha|Vilanova del Camí|Òdena""",
+        "towns": """Agramunt|Alcarràs|Almacelles|Alpicat|Artesa de Segre|Artés|Bagà|Balaguer|Bellpuig|Bellvís|Berga|Campdevànol|Camprodon|Capellades|Cardona|Centelles|Cervera|El Pont de Suert|Gironella|Golmés|Guardiola de Berguedà|Guissona|Igualada|La Seu d'Urgell|Les Borges Blanques|Linyola|Llanars|Lleida|Manlleu|Manresa|Masquefa|Mollerussa|Molló|Navàs|Piera|Planoles|Ponts|Puig-reig|Ribes de Freser|Ripoll|Roda de Ter|Sallent|Sant Fruitós de Bages|Sant Hipòlit de Voltregà|Sant Joan de les Abadesses|Sant Joan de Vilatorrada|Sant Llorenç de Morunys|Setcases|Solsona|Sort|Soses|Súria|Taradell|Tona|Torelló|Torrefarrera|Tremp|Tàrrega|Vallfogona de Ripollès|Vic|Vielha|Vilanova del Camí|Òdena""",
     },
     {
         "id": 5,
