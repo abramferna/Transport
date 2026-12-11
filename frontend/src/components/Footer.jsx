@@ -22,6 +22,7 @@ export const Footer = () => (
           <ul className="space-y-2.5 text-sm">
             <li><a href="/#calculadora" className="hover:text-[#FBBF24] transition-colors">Preparar envío</a></li>
             <li><a href="/#zonas" className="hover:text-[#FBBF24] transition-colors">Zonas y tarifas</a></li>
+            <li><a href="/transporte-palets-girona-barcelona" className="hover:text-[#FBBF24] transition-colors">Ruta Girona–Barcelona</a></li>
             <li><a href="/#flota" className="hover:text-[#FBBF24] transition-colors">Flota</a></li>
             <li><Link to="/seguimiento" className="hover:text-[#FBBF24] transition-colors">Seguimiento</Link></li>
             <li><Link to="/admin" className="hover:text-[#FBBF24] transition-colors">Panel admin</Link></li>

@@ -26,7 +26,7 @@ export default function Landing() {
               />
             </figure>
             <div>
-              <div className="mb-3 text-[10px] font-black uppercase tracking-[.2em] text-[#fbbf24]">ViaNordTrans · base Girona</div>
+              <div className="mb-3 text-[10px] font-black uppercase tracking-[.2em] text-[#fbbf24]">ViaNordTrans · servicio en Girona</div>
               <h2 className="text-3xl font-black leading-tight tracking-[-.04em] text-white sm:text-4xl">Equipo y flota propios.</h2>
               <p className="mt-4 max-w-xl text-sm leading-relaxed text-slate-300">
                 Transporte de mercancías con atención directa. Consulta disponibilidad, accesos y necesidades de carga con nuestro equipo.

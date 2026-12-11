@@ -10,6 +10,7 @@
   },
   "routes": [
     { "src": "/api/(.*)", "dest": "/api/index.py" },
+    { "src": "/transporte-palets-girona-barcelona/?", "dest": "/transporte-palets-girona-barcelona.html" },
     { "handle": "filesystem" },
     { "src": "/(.*)", "dest": "/index.html" }
   ]
