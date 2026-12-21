@@ -107,7 +107,8 @@ export default function PalletQuoteCalculator() {
     };
   }, [lines, ratesError, ratesLoading, readyLines]);
 
-  const consultationRequired = Boolean(quote?.consultation_required);
+  const tieredEstimate = Boolean(quote?.tiered_estimate);
+  const consultationRequired = Boolean(quote?.consultation_required || tieredEstimate);
   const validForSubmit = Boolean(quote && !calculating && consent && form.nombre.trim() &&
     form.telefono.replace(/\D/g, "").length >= 8 &&
     /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim()) && !sending && !submission);
@@ -138,7 +139,7 @@ export default function PalletQuoteCalculator() {
     if (!quote) return "";
     const rows = quote.lines.map((line, index) => (
       `${index + 1}. ${line.origin || "Origen sin especificar"} → ${line.destination} · ` +
-      `${line.zone == null ? "Destino a consultar" : `Zona ${line.zone} · ${formatEuro(line.unit_price)}/palé`} · ${formatNumber(line.pallets)} palés · ` +
+      `${line.subtotal != null ? "Grupaje por tramos" : "Presupuesto a medida"} · ${formatNumber(line.pallets)} palés · ` +
       `${formatNumber(line.weight_kg_per_pallet)} kg/palé → factor ×${line.factor == null ? "consultar" : formatNumber(line.factor, 1)} · ` +
       `${line.consultation_required
         ? line.consultation_reasons.join(" · ")
@@ -150,8 +151,9 @@ export default function PalletQuoteCalculator() {
       ? quote.lines.some((line) => line.origin_requires_consultation)
         ? "PRESUPUESTO APARTE: el origen está fuera del corredor automático."
         : "PRESUPUESTO PENDIENTE DE VALORACIÓN: hay una línea no calculable automáticamente."
-      : `${consultationRequired ? "TOTAL PARCIAL" : "TOTAL PRESUPUESTO"}: ${formatEuro(quote.total)}`);
-    if (consultationRequired) {
+      : `${quote.consultation_required ? "TOTAL PARCIAL" : tieredEstimate ? "ESTIMACIÓN DE GRUPAJE SIN IVA" : "TOTAL PRESUPUESTO"}: ${formatEuro(quote.total)}`);
+    if (tieredEstimate) rows.push("Sujeto a confirmar precio, ruta y disponibilidad. No es una reserva.");
+    if (quote.consultation_required) {
       rows.push("Hay líneas que requieren presupuesto aparte o valoración manual; no están incluidas en el total.");
     }
     return rows.join("\n");
@@ -271,7 +273,7 @@ export default function PalletQuoteCalculator() {
                 </div>
 
                 {quote && (
-                  <div className="grid grid-cols-3 border border-slate-200 bg-[#f7f9fa] text-center" aria-live="polite">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 border border-slate-200 bg-[#f7f9fa] text-center" aria-live="polite">
                     <div className="border-r border-slate-200 px-2 py-3">
                       <strong className="block text-base text-[#173947]">{lines.length}</strong>
                       <span className="text-[10px] text-slate-500">líneas</span>
@@ -284,19 +286,23 @@ export default function PalletQuoteCalculator() {
                       <strong className="block text-base text-[#173947]">{billablePalletsLabel}</strong>
                       <span className="text-[10px] text-slate-500">palés facturables</span>
                     </div>
+                    <div className="border-l border-slate-200 px-2 py-3">
+                      <strong className="block text-base text-[#173947]">{formatNumber(quote.weight_kg)} kg</strong>
+                      <span className="text-[10px] text-slate-500">peso total</span>
+                    </div>
                   </div>
                 )}
 
                 <p className="text-[11px] leading-relaxed text-slate-500">
-                  Los municipios de zonas 1–3 permiten calcular el envío automáticamente. Un origen de zonas 4–5 o fuera de la lista se envía como presupuesto aparte.
-                  Cada zona tiene un cobro mínimo. Si hay varias entregas en una misma zona o un municipio fuera de la tarifa, solicita una valoración. El importe no desglosa el IVA.
+                  Un mínimo por recorrido con el primer palé incluido. Extras: 2.º–4.º a 20 €, 5.º–8.º a 15 € y 9.º–12.º a 10 €.
+                  Importes sin IVA. Para 13–18 palés, varias paradas o rutas sin tarifa, solicita una valoración.
                 </p>
               </div>
 
               <aside className="bg-[#062b39] p-5 text-white sm:p-6 lg:sticky lg:top-28 lg:min-h-[370px] lg:self-stretch lg:p-7">
                 <div className="flex items-start justify-between gap-4">
                   <div>
-                    <div className="text-[10px] font-black uppercase tracking-[.2em] text-[#a7bbc2]">Tarifa por zona</div>
+                    <div className="text-[10px] font-black uppercase tracking-[.2em] text-[#a7bbc2]">{tieredEstimate ? "Grupaje por tramos" : "Tarifa del envío"}</div>
                     <p className="mt-2 text-sm text-[#d2dde1]">
                       {quote?.lines.length
                         ? quote.lines.map((line) => `${line.origin || "Origen"} → ${line.destination}`).join(" · ")
@@ -314,12 +320,17 @@ export default function PalletQuoteCalculator() {
                     <span className="text-xs text-[#a9bdc4]">
                       {quote?.total == null && quote
                         ? quote.lines.some((line) => line.origin_requires_consultation) ? "fuera del corredor" : "requiere valoración"
-                        : consultationRequired ? "total parcial · consultar" : "presupuesto"}
+                        : quote.consultation_required ? "total parcial · consultar" : tieredEstimate ? "estimación + IVA" : "presupuesto"}
                     </span>
                   </div>
+                  {tieredEstimate && (
+                    <p className="mt-2 text-xs leading-relaxed text-amber-200">
+                      Precio orientativo sin IVA. ViaNordTrans confirma si la carga encaja con una ruta y hay disponibilidad.
+                    </p>
+                  )}
                   {quote?.consultation_required && (
                     <p className="mt-2 text-xs leading-relaxed text-amber-200">
-                      Algunas líneas requieren presupuesto aparte o valoración y no están incluidas en el total.
+                      Este envío requiere valoración. No se aplica un mínimo automático por cada parada.
                     </p>
                   )}
                 </div>
@@ -328,14 +339,13 @@ export default function PalletQuoteCalculator() {
                   {quote?.lines.length ? quote.lines.map((line, index) => (
                     <div key={`${line.destination}-${index}`} className="flex justify-between gap-3">
                       <span className="min-w-0 truncate">
-                        Línea {index + 1} · {line.zone == null ? "Destino a consultar" : `Z${line.zone} · ${formatEuro(line.unit_price)}/palé`}
-                        {line.minimum_applied && " · Mínimo aplicado"}
+                        Línea {index + 1} · {line.subtotal != null ? "Grupaje por tramos" : "Presupuesto a medida"}
                       </span>
                       <strong>{line.subtotal == null ? "Consultar" : formatEuro(line.subtotal)}</strong>
                     </div>
                   )) : (
                     <p className="leading-relaxed text-[#d0dce0]">
-                      Multiplicamos los palés facturables por la tarifa de destino y aplicamos el mínimo de esa zona si corresponde.
+                      El importe se calcula según el recorrido, la cantidad y el peso de los palés.
                     </p>
                   )}
                 </div>
@@ -348,7 +358,7 @@ export default function PalletQuoteCalculator() {
                 >
                   {!quote
                     ? calculating ? "Calculando…" : "Completa el envío"
-                    : consultationRequired ? "Solicitar valoración" : "Aceptar pedido"}
+                    : tieredEstimate ? "Consultar disponibilidad" : consultationRequired ? "Solicitar valoración" : "Aceptar pedido"}
                   <ArrowRightIcon size={18} weight="bold" aria-hidden="true" />
                 </button>
                 <p className="mt-3 text-[10px] leading-relaxed text-[#a9bdc4]">
@@ -382,7 +392,7 @@ export default function PalletQuoteCalculator() {
                       Solicitud recibida · Ref. {submission.reference}
                     </h2>
                     <p className="mt-1 text-sm text-emerald-900">
-                      {submission.consultation_required
+                      {(submission.consultation_required || tieredEstimate)
                         ? "Revisaremos las líneas pendientes de valoración y te contactaremos para confirmar el precio."
                         : "Hemos recibido el presupuesto aceptado. Te enviaremos la confirmación por email."}
                     </p>
@@ -439,7 +449,7 @@ export default function PalletQuoteCalculator() {
                     />
                     <span>
                       {consultationRequired
-                        ? "Solicito presupuesto aparte o valoración de las líneas marcadas para consultar y acepto enviar estos datos para que ViaNordTrans pueda gestionar mi solicitud."
+                        ? "Solicito confirmar el precio y la disponibilidad, y acepto enviar estos datos para que ViaNordTrans gestione mi solicitud."
                         : "He revisado y acepto este presupuesto y autorizo el envío de mis datos para tramitar el pedido."}
                       {" "}Consulta la{" "}
                       <a href="/privacidad" target="_blank" rel="noreferrer" className="font-bold text-[#087a98] underline">política de privacidad</a>.
@@ -474,17 +484,16 @@ export default function PalletQuoteCalculator() {
               <span>Ver zonas y localidades · {towns.length} localidades</span>
               <CaretDownIcon size={18} className="shrink-0 text-slate-500" aria-hidden="true" />
             </summary>
+            <p className="border-t border-slate-200 bg-white px-4 py-3 text-xs text-slate-600">
+              La zona de origen y la de destino determinan un único mínimo. Selecciona ambos municipios para ver si el recorrido tiene tarifa.
+            </p>
             <div className="grid gap-px border-t border-slate-200 bg-slate-200 md:grid-cols-2 xl:grid-cols-3">
               {zones.map((zone) => (
                 <div key={zone.id} className="bg-white p-4 sm:p-5">
                   <div className="flex items-start justify-between gap-3">
                     <h2 className="text-sm font-black text-[#133442]">Zona {zone.id} · {zone.name}</h2>
-                    <strong className="shrink-0 text-sm text-[#123443]">{formatEuro(zone.price)}/palé</strong>
                   </div>
                   <p className="mt-1 text-xs text-slate-500">{zone.coverage}</p>
-                  {zone.minimum_charge != null && (
-                    <p className="mt-1 text-xs font-semibold text-[#123443]">Mínimo {formatEuro(zone.minimum_charge)}</p>
-                  )}
                   <p className="mt-3 text-[11px] leading-relaxed text-slate-600">
                     {towns.filter((town) => town.zone === zone.id).map((town) => town.name).join(" · ")}
                   </p>

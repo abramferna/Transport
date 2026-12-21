@@ -22,14 +22,14 @@ export const formatNumber = (value, digits = 2) =>
   new Intl.NumberFormat("es-ES", { maximumFractionDigits: digits }).format(value);
 
 export const formatEuro = (value) =>
-  new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" }).format(value);
+  new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(value);
 
 export const formatLineAmount = (line) => {
   if (line.subtotal == null) return "Consultar con ViaNordTrans";
-  const calculation = `${formatNumber(line.billable_pallets)} × ${formatEuro(line.unit_price)}`;
-  return line.minimum_applied
-    ? `${calculation} = ${formatEuro(line.base_subtotal)} · mínimo aplicado: ${formatEuro(line.subtotal)}`
-    : `${calculation} = ${formatEuro(line.subtotal)}`;
+  const extras = line.subtotal - line.minimum_charge;
+  return extras > 0
+    ? `${formatEuro(line.minimum_charge)} de mínimo + ${formatEuro(extras)} en extras = ${formatEuro(line.subtotal)}`
+    : `${formatEuro(line.subtotal)} · primer palé incluido`;
 };
 
 export const fieldClass =
@@ -181,7 +181,7 @@ function TownPicker({
                 <span className="text-xs text-slate-500">
                   {isOrigin
                     ? town.zone <= 3 ? `Zona ${town.zone} · corredor` : `Zona ${town.zone} · presupuesto aparte`
-                    : `Zona ${town.zone} · ${formatEuro(town.price)}/palé`}
+                    : `Zona ${town.zone}`}
                 </span>
               </button>
             </li>
@@ -212,7 +212,6 @@ function TownPicker({
 }
 
 export default function PalletShipmentLine({ line, index, towns, result, onChange, onRemove, canRemove }) {
-  const destination = towns.find((town) => town.name === line.town);
   const originTown = towns.find((town) => town.name === line.origin);
   const lineResult = result?.lines?.[index];
   const palletsValue = decimalInput(line.pallets);
@@ -271,7 +270,6 @@ export default function PalletShipmentLine({ line, index, towns, result, onChang
             lineIndex={index + 1}
             field="destination"
             label="Destino"
-            selectedPrice={line.town_manual ? null : destination?.price}
             manual={line.town_manual}
             onManualChange={(town_manual) => onChange({ town_manual })}
           />
@@ -368,7 +366,7 @@ export default function PalletShipmentLine({ line, index, towns, result, onChang
           <div className="sm:col-span-2 lg:col-span-12 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs text-slate-600">
             <div>
               <p className="font-bold text-[#163744]">
-                {lineResult.zone == null ? "Destino a consultar" : `Zona ${lineResult.zone} · ${formatEuro(lineResult.unit_price)} por palé`}
+                {lineResult.subtotal != null ? "Grupaje por tramos" : "Presupuesto a medida"}
               </p>
               <p className="mt-0.5">
                 {formatNumber(lineResult.weight_kg_per_pallet)} kg/palé → factor ×{formatNumber(lineResult.factor, 1)}
