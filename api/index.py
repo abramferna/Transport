@@ -576,7 +576,7 @@ def handle_post(path, body):
                 return _err("Indica un teléfono válido.", 400)
             if body.get("consent") is not True:
                 return _err("Debes aceptar la confirmación para enviar la solicitud.", 400)
-            if body.get("quote_accepted") is True and quote["consultation_required"]:
+            if body.get("quote_accepted") is True and (quote["consultation_required"] or quote["tiered_estimate"]):
                 return _err("Las líneas marcadas para presupuesto aparte o valoración no se pueden aceptar como precio cerrado.", 400)
 
             description = describe_pallet_quote(quote, comments)
@@ -624,7 +624,7 @@ def handle_post(path, body):
             return _json_response({
                 "reference": result.get("reference", row["reference"]),
                 "status": "pendiente",
-                "consultation_required": quote["consultation_required"],
+                "consultation_required": quote["consultation_required"] or quote["tiered_estimate"],
             }, 201)
         except ValueError as e:
             return _err(str(e), 400)

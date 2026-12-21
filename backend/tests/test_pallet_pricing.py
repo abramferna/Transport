@@ -27,42 +27,22 @@ def price(destination="Girona", pallets=1, weight_kg=500, origin="Girona", origi
     ])
 
 
-def test_tariff_has_five_zone_rates_and_minimums():
-    zones = PRICING.public_zones()
-    assert [(zone["id"], zone["price"], zone["minimum_charge"]) for zone in zones] == [
-        (1, 33, 60), (2, 39, 80), (3, 44, 100), (4, 65, 250), (5, 75, 300)
-    ]
+def test_all_municipalities_remain_selectable():
+    assert [zone["id"] for zone in PRICING.public_zones()] == [1, 2, 3, 4, 5]
     assert len(PRICING.public_towns()) == 398
     assert len(PRICING.TOWN_TO_ZONE) == 398
 
 
-def test_two_zone_one_pallets_at_500kg_exceed_minimum():
-    result = price("Girona", pallets=2, weight_kg=500)
-    assert result["lines"][0]["factor"] == 1
-    assert result["lines"][0]["billable_pallets"] == 2
-    assert result["total"] == 66
-    assert result["lines"][0]["minimum_applied"] is False
-
-
-@pytest.mark.parametrize(
-    ("weight_kg", "factor", "base_subtotal"),
-    [
-        (1, 1, 33),
-        (500, 1, 33),
-        (501, 1.2, 39.6),
-        (750, 1.2, 39.6),
-        (751, 1.5, 49.5),
-        (1000, 1.5, 49.5),
-        (1001, 1.8, 59.4),
-        (1300, 1.8, 59.4),
-    ],
-)
-def test_weight_factor_thresholds_apply_before_minimum(weight_kg, factor, base_subtotal):
+@pytest.mark.parametrize(("weight_kg", "factor", "total"), [
+    (1, 1, 60), (500, 1, 60), (501, 1.2, 64),
+    (750, 1.2, 64), (751, 1.5, 70), (1000, 1.5, 70),
+    (1001, 1.8, 76), (1300, 1.8, 76),
+])
+def test_weight_factor_applies_before_progressive_extras(weight_kg, factor, total):
     result = price(weight_kg=weight_kg)
     assert result["lines"][0]["factor"] == factor
-    assert result["lines"][0]["base_subtotal"] == pytest.approx(base_subtotal)
-    assert result["lines"][0]["minimum_applied"] is True
-    assert result["total"] == 60
+    assert result["lines"][0]["minimum_charge"] == 60
+    assert result["total"] == total
 
 
 def test_overweight_line_requires_review_and_is_not_added_to_total():
@@ -76,32 +56,47 @@ def test_overweight_line_requires_review_and_is_not_added_to_total():
 def test_fractional_pallets_apply_weight_factor_and_round_to_cents():
     result = price(pallets="2,345", weight_kg=750)
     assert result["lines"][0]["billable_pallets"] == 2.814
-    assert result["total"] == 92.86
+    assert result["total"] == 96.28
 
 
-def test_manually_entered_quantities_over_999_are_still_calculated():
+def test_impossible_single_vehicle_load_requires_manual_review():
     result = price(pallets=1001)
     assert result["lines"][0]["billable_pallets"] == 1001
-    assert result["total"] == 33033
+    assert result["total"] is None
+    assert result["consultation_required"] is True
 
 
-@pytest.mark.parametrize(("destination", "zone", "total"), [
-    ("Olot", 1, 60), ("Darnius", 2, 80), ("Mataró", 2, 80), ("Vic", 2, 80),
-    ("Barcelona", 3, 100), ("Campdevànol", 4, 250), ("Tarragona", 5, 300),
+@pytest.mark.parametrize(("origin", "destination", "pallets", "total"), [
+    ("Girona", "Olot", 2, 80),
+    ("Figueres", "Palafrugell", 12, 220),
+    ("Girona", "Granollers", 4, 152),
+    ("Barcelona", "Olot", 12, 250),
+    ("Parets del Vallès", "Manresa", 8, 270),
+    ("Girona", "Vilafranca del Penedès", 6, 246),
+    ("Barcelona", "Vic", 9, 296),
+    ("Girona", "Barcelona", 3, 136),
+    ("Barcelona", "Girona", 3, 136),
 ])
-def test_destination_zones_and_minimums(destination, zone, total):
-    result = price(destination)
-    assert result["lines"][0]["zone"] == zone
+def test_examples_use_a_single_route_minimum(origin, destination, pallets, total):
+    result = price(destination, pallets, weight_kg=400, origin=origin)
+    assert result["tiered_estimate"] is True
+    assert result["consultation_required"] is False
     assert result["total"] == total
+
+
+@pytest.mark.parametrize(("origin", "destination"), [
+    ("Girona", "Campdevànol"), ("Girona", "Tarragona"), ("Arbúcies", "Lleida"),
+    ("Manresa", "Parets del Vallès"), ("Barcelona", "Berga"),
+])
+def test_routes_without_a_minimum_require_review(origin, destination):
+    result = price(destination, origin=origin)
+    assert result["total"] is None
+    assert result["consultation_required"] is True
 
 
 def test_accents_and_case_are_ignored_for_town_lookup():
     assert price("l'ESCALA")["lines"][0]["destination"] == "L'Escala"
-    assert price("la bisbal d'emporda")["lines"][0]["unit_price"] == 33
-
-
-def test_origins_inside_zones_one_to_three_use_automatic_price():
-    assert price(origin="Girona")["total"] == price(origin="Barcelona")["total"]
+    assert price("la bisbal d'emporda")["lines"][0]["minimum_charge"] == 60
 
 
 def test_every_delivery_town_is_selectable_as_origin_and_outside_zones_are_manual():
@@ -165,7 +160,7 @@ def test_multiple_lines_sum_and_consultation_flag_survives_mixed_quotes():
         line("Tarragona", pallets="0,5", weight_kg=751),
     ])
     assert result["line_count"] == 3
-    assert result["total"] == 366
+    assert result["total"] is None
     assert result["input_pallets"] == 3.5
     assert result["billable_pallets"] == 2.75
     assert result["consultation_required"] is True
@@ -178,8 +173,8 @@ def test_multiple_deliveries_in_same_zone_are_excluded_from_automatic_total():
     assert result["consultation_required"] is True
     for delivery in result["lines"][:2]:
         assert delivery["subtotal"] is None
-        assert "Varias entregas en la zona 3" in delivery["consultation_reasons"][0]
-    assert result["total"] == 80
+        assert "Varias entregas o recogidas" in delivery["consultation_reasons"][0]
+    assert result["total"] is None
 
 
 def test_manual_destination_can_be_submitted_for_consultation():
@@ -190,3 +185,36 @@ def test_manual_destination_can_be_submitted_for_consultation():
     assert delivery["zone"] is None
     assert result["total"] is None
     assert "destino a consultar" in PRICING.describe_pallet_quote(result)
+
+
+@pytest.mark.parametrize(("quantity", "total"), [
+    (1, 166), (2, 186), (3, 206), (4, 226), (5, 241), (6, 256),
+    (7, 271), (8, 286), (9, 296), (10, 306), (11, 316), (12, 326),
+])
+def test_barcelona_vic_progressive_tiers(quantity, total):
+    quote = price("Vic", pallets=quantity, weight_kg=400, origin="Barcelona")
+    assert quote["total"] == total
+    assert quote["weight_kg"] == 400 * quantity
+    assert quote["lines"][0]["base_subtotal"] == 166
+
+
+def test_parets_manresa_description_reports_the_route_minimum():
+    result = price("Manresa", pallets=8, weight_kg=400, origin="Parets del Vallès")
+    assert "mínimo del recorrido 150 €" in PRICING.describe_pallet_quote(result)
+
+
+@pytest.mark.parametrize(("pallets", "weight"), [(13, 400), (12, 501), (15, 500)])
+def test_large_tiered_load_requires_a_manual_quote(pallets, weight):
+    result = price("Vic", pallets=pallets, weight_kg=weight, origin="Barcelona")
+    assert result["total"] is None
+    assert result["consultation_required"] is True
+
+
+def test_groupage_multiple_stops_never_double_charge_automatic_base():
+    result = PRICING.calculate_pallet_quote([
+        line("Vic", pallets=5, origin="Barcelona"),
+        line("Olot", pallets=3, origin="Barcelona"),
+    ])
+    assert result["total"] is None
+    assert result["input_pallets"] == 8
+    assert result["consultation_required"] is True

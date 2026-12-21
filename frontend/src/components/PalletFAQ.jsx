@@ -1,19 +1,19 @@
 const QUESTIONS = [
   {
     question: "¿Cómo se calcula el precio de cada línea?",
-    answer: "Multiplicamos la tarifa de destino por los palés facturables. Si el resultado queda por debajo del mínimo de la zona, aplicamos ese mínimo. Las recogidas en las zonas 4 y 5 o fuera de la lista requieren presupuesto aparte.",
+    answer: "La recogida y la entrega determinan un solo mínimo con el primer palé incluido. Del segundo al cuarto se añaden 20 € por palé facturable, del quinto al octavo 15 €, y del noveno al duodécimo 10 €. Son importes sin IVA y sujetos a confirmar que el envío encaje en la ruta.",
   },
   {
     question: "¿Qué significa “palés facturables”?",
     answer: "El número de palés se multiplica por el factor que corresponde al peso de cada palé: hasta 500 kg, ×1; hasta 750 kg, ×1,2; hasta 1.000 kg, ×1,5; y hasta 1.300 kg, ×1,8.",
   },
   {
-    question: "¿Qué ocurre si un palé pesa más de 1.300 kg?",
-    answer: "Esa línea aparece como “Consultar” y no se suma al total automático. Envíanos los datos para recibir una valoración.",
+    question: "¿Cuándo necesito un presupuesto a medida?",
+    answer: "Para más de 12 palés facturables, más de 6.000 kg en total, palés de más de 1.300 kg, varias paradas o rutas sin tarifa automática. Envíanos los datos y valoraremos si conviene un camión dedicado.",
   },
   {
     question: "¿Puedo incluir destinos y orígenes distintos?",
-    answer: "Sí. Añade una línea por entrega. Si tienes varias entregas en una misma zona, ViaNordTrans valorará esas líneas juntas. El cotizador muestra aparte el importe de las entregas que ya se pueden calcular.",
+    answer: "Sí. Añade una línea por entrega. Si el grupaje incluye varias paradas, ViaNordTrans valora el recorrido conjunto antes de confirmar el importe. No cobramos una tarifa de grupaje automática por cada parada.",
   },
   {
     question: "¿Y si mi destino no aparece en la lista?",
