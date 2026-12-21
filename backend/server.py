@@ -699,7 +699,7 @@ async def create_pallet_quote(payload: PalletQuoteCreate):
         calculated = calculate_pallet_quote(payload.lines)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
-    if payload.quote_accepted and calculated["consultation_required"]:
+    if payload.quote_accepted and (calculated["consultation_required"] or calculated["tiered_estimate"]):
         raise HTTPException(
             status_code=400,
             detail="Las líneas marcadas para presupuesto aparte o valoración no se pueden aceptar como precio cerrado.",
