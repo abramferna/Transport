@@ -318,9 +318,9 @@ export default function PalletQuoteCalculator() {
                       {calculating ? "…" : quote ? quote.total == null ? "Aparte" : formatEuro(quote.total) : "—"}
                     </span>
                     <span className="text-xs text-[#a9bdc4]">
-                      {quote?.total == null && quote
+                      {!quote ? null : quote.total == null
                         ? quote.lines.some((line) => line.origin_requires_consultation) ? "fuera del corredor" : "requiere valoración"
-                        : quote.consultation_required ? "total parcial · consultar" : tieredEstimate ? "estimación + IVA" : "presupuesto"}
+                        : tieredEstimate ? "estimación + IVA" : "presupuesto"}
                     </span>
                   </div>
                   {tieredEstimate && (
@@ -362,7 +362,7 @@ export default function PalletQuoteCalculator() {
                   <ArrowRightIcon size={18} weight="bold" aria-hidden="true" />
                 </button>
                 <p className="mt-3 text-[10px] leading-relaxed text-[#a9bdc4]">
-                  La tarifa automática se aplica con origen dentro del corredor. Los demás orígenes pasan a presupuesto aparte.
+                  Si necesitas un camión dedicado o una hora garantizada, pide una valoración a medida.
                 </p>
                 <button
                   type="button"
